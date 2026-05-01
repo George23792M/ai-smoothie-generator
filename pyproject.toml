@@ -1,0 +1,15 @@
+[project]
+name = "smoothie-ai-generator"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "asyncio>=4.0.0",
+    "openai>=1.32.0",
+    "openai-agents>=0.14.4",
+    "pylance>=4.0.0",
+    "python-dotenv>=1.2.2",
+    "requests>=2.31.0",
+    "sendgrid==6.12.3",
+]
