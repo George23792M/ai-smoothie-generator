@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Smoothie Plan</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 8px; border: 1px solid #e0e0e0; }
+        .header { text-align: center; border-bottom: 2px solid #4CAF50; padding-bottom: 15px; margin-bottom: 25px; }
+        
+        /* Fixed: Added missing Coach Section styles */
+        .coach-section { margin-bottom: 30px; line-height: 1.6; color: #444; }
+        .greeting { font-size: 18px; font-weight: bold; color: #2e7d32; margin-bottom: 10px; }
+        .body-text { margin-bottom: 15px; white-space: pre-line; }
+        .quote-box { font-style: italic; background: #f9f9f9; padding: 15px; border-left: 4px solid #4CAF50; margin: 15px 0; }
+        .closing { margin-top: 15px; font-weight: 500; }
+
+        .smoothie-card { border-bottom: 1px solid #eee; padding: 20px 0; }
+        .smoothie-card:last-child { border-bottom: none; }
+        .smoothie-name { color: #2e7d32; font-size: 20px; margin: 0; }
+        .meta { color: #666; font-size: 14px; margin: 5px 0; }
+        .macros { background: #f9f9f9; padding: 12px; border-radius: 4px; display: flex; justify-content: space-around; margin: 15px 0; }
+        .macro-item { text-align: center; font-size: 12px; }
+        .macro-val { font-weight: bold; display: block; color: #2e7d32; font-size: 14px; }
+        .benefits { font-style: italic; color: #555; background: #e8f5e9; padding: 12px; border-left: 4px solid #4CAF50; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="margin:0;">Your Personalized Smoothie Plan</h1>
+        </div>
+
+        <!-- Coach Content Section -->
+        <div class="coach-section">
+            <div class="greeting">{{ coach_email.greeting }}</div>
+            <div class="body-text">{{ coach_email.body }}</div>
+            <div class="quote-box">"{{ coach_email.motivational_quote }}"</div>
+            <div class="closing">{{ coach_email.closing_message }}</div>
+        </div>
+
+        <h2 style="border-top: 1px solid #eee; padding-top: 20px; color: #666; font-size: 16px; text-transform: uppercase;">Your Recipes</h2>
+
+        {% for smoothie in smoothie_plan.smoothies %}
+        <div class="smoothie-card">
+            <h2 class="smoothie-name">Day {{ smoothie.day }}: {{ smoothie.name }}</h2>
+            <!-- Fixed Typos: preparation_time -->
+            <p class="meta"><strong>Time:</strong> {{ smoothie.preparation_time }} | <strong>Calories:</strong> {{ smoothie.calories }}</p>
+            
+            <div class="macros">
+                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.protein }}</span> Protein</div>
+                <!-- Fixed Typos: carbohydrates -->
+                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.carbohydrates }}</span> Carbs</div>
+                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.fats }}</span> Fats</div>
+                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.fiber }}</span> Fiber</div>
+            </div>
+
+            <h3>Ingredients</h3>
+            <ul>
+                {% for ingredient in smoothie.ingredients %}
+                <li>{{ ingredient }}</li>
+                {% endfor %}
+            </ul>
+
+            <h3>Instructions</h3>
+            <ol>
+                {% for step in smoothie.instructions %}
+                <li>{{ step }}</li>
+                {% endfor %}
+            </ol>
+
+            <div class="benefits">
+                <strong>Weight Loss Tip:</strong> {{ smoothie.weight_loss_benefits }}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div style="text-align: center; color: #999; font-size: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+            Stay healthy and enjoy your smoothies!
+        </div>
+    </div>
+</body>
+</html>

@@ -15,3 +15,4 @@ sendgrid==6.12.3
 pylance
 httpx
 pytest
+Jinja2>=3.1.6

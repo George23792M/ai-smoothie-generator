@@ -1,0 +1,33 @@
+import operator
+
+from typing import Annotated, List, Optional, TypedDict
+
+from app.models.email import CoachEmailContent
+from app.models.smoothie import SmoothiePlan, SmoothieRecipe
+
+
+class SmoothieWorkflowState(TypedDict):
+    """
+    Represents the state of the smoothie generation workflow.
+    Using TypedDict ensures compatibility with LangGraph and similar frameworks.
+    """
+
+    # input:
+    days: int
+    dietary_preferences: Optional[str]
+    recipient_name: str
+    recipient_email: str
+
+    raw_recipes: Annotated[List[SmoothieRecipe], operator.add]
+
+    # output:
+    smoothie_plan: Optional[SmoothiePlan]
+    coach_email: CoachEmailContent
+
+    # validation:
+    validation_errors: List[dict]
+    validation_passed: bool
+
+    # control:
+    repair_attempts: int
+    nut_free: bool
