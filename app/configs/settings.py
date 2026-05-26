@@ -7,6 +7,7 @@ class EmailSettings(BaseModel):
     enabled: bool = False
     sendgrid_api_key: str
     sender_email: str
+    coach_name: str = "Your Nutrition Coach"
     max_retries: int = 3
     backoff_base_seconds: int = 2
 

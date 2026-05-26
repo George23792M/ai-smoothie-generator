@@ -11,6 +11,9 @@ Generate a unique smoothie recipe for each day.
 # Daily Theme Focus
 {daily_focus_instruction}
 
+# Naming Guidance
+{name_style_hint}
+
 # Smoothie Requirements
 
 Each smoothie must:
@@ -48,6 +51,8 @@ For every smoothie, you must provide:
 # Important Instructions
 
 * Do not repeat the same smoothie recipe
+* Give each smoothie an original, memorable, and varied name
+* Avoid defaulting to the same naming pattern across days
 * Ensure ingredient measurements are realistic
 * Ensure calorie estimates are reasonable
 * Ensure macronutrient estimates are internally consistent

@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 
 
 class CoachEmailContent(BaseModel):
-    recipient: str = Field(
+    recipient_name: str = Field(
         description="The full name of the client receiving the email. Ensure correct spelling."
     )
     subject: str = Field(

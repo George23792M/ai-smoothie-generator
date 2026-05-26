@@ -19,12 +19,16 @@ class SmoothieWorkflowState(TypedDict):
     recipient_email: str
 
     raw_recipes: Annotated[List[SmoothieRecipe], operator.add]
+    completed_workers: Annotated[int, operator.add]
 
     # output:
     smoothie_plan: Optional[SmoothiePlan]
     coach_email: CoachEmailContent
+    html_content: Optional[str]
+    email_status: Optional[str]
 
     # validation:
+    validation_ready: bool
     validation_errors: List[dict]
     validation_passed: bool
 

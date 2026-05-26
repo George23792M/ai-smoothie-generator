@@ -38,6 +38,7 @@
             <div class="body-text">{{ coach_email.body }}</div>
             <div class="quote-box">"{{ coach_email.motivational_quote }}"</div>
             <div class="closing">{{ coach_email.closing_message }}</div>
+            <div class="closing" style="margin-top: 20px;">Best,<br>{{ coach_name }}</div>
         </div>
 
         <h2 style="border-top: 1px solid #eee; padding-top: 20px; color: #666; font-size: 16px; text-transform: uppercase;">Your Recipes</h2>
@@ -47,15 +48,6 @@
             <h2 class="smoothie-name">Day {{ smoothie.day }}: {{ smoothie.name }}</h2>
             <!-- Fixed Typos: preparation_time -->
             <p class="meta"><strong>Time:</strong> {{ smoothie.preparation_time }} | <strong>Calories:</strong> {{ smoothie.calories }}</p>
-            
-            <div class="macros">
-                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.protein }}</span> Protein</div>
-                <!-- Fixed Typos: carbohydrates -->
-                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.carbohydrates }}</span> Carbs</div>
-                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.fats }}</span> Fats</div>
-                <div class="macro-item"><span class="macro-val">{{ smoothie.macronutrients.fiber }}</span> Fiber</div>
-            </div>
-
             <h3>Ingredients</h3>
             <ul>
                 {% for ingredient in smoothie.ingredients %}

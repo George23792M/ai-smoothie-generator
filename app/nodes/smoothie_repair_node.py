@@ -5,8 +5,9 @@ from copy import deepcopy
 from typing import Any
 
 
-from app.agents.recipe_repair_agent import RecipeRepairAgent
+from app.agents.recipe_repair_agent import RepairRequest, RecipeRepairAgent
 from app.configs.settings import settings
+from app.models.smoothie import SmoothiePlan
 from app.models.state import SmoothieWorkflowState
 
 logger = logging.getLogger(__name__)
@@ -31,66 +32,124 @@ async def smoothie_repair_node(state: SmoothieWorkflowState) -> dict[str, Any]:
     smoothie_plan = deepcopy(state.get("smoothie_plan"))
     validation_errors = state.get("validation_errors", [])
     repair_attempts = state.get("repair_attempts", 0)
+    requested_days = _extract_days_from_errors(validation_errors)
+    logger.info(
+        f"smoothie_repair_node started for days={requested_days}",
+        extra={
+            "validation_error_count": len(validation_errors),
+            "repair_attempts": repair_attempts,
+        },
+    )
 
     if not validation_errors or repair_attempts >= settings.smoothie.max_retries:
+        logger.info(
+            f"smoothie_repair_node skipped for days={requested_days}",
+            extra={
+                "has_validation_errors": bool(validation_errors),
+                "repair_attempts": repair_attempts,
+            },
+        )
         return {
             "repaired_applied": False,
             "repair_attempts": repair_attempts,
             "repair_failed": bool(validation_errors),
         }
 
-    # 1. Prepare a list of repair tasks
-    repair_tasks = []
-    task_mapping = []  # To keep track of which task belongs to which day
+    repair_jobs = _build_repair_jobs(smoothie_plan, validation_errors)
 
-    repaired_days: set[int] = set()
+    if not repair_jobs:
+        logger.info(
+            f"smoothie_repair_node found no repairable validation errors for days={requested_days}",
+            extra={"validation_error_count": len(validation_errors)},
+        )
+        return {
+            "smoothie_plan": smoothie_plan,
+            "repaired_applied": False,
+            "repair_failed": True,
+            "repair_attempts": repair_attempts + 1,
+        }
 
-    for error in validation_errors:
-        day_index = error.get("index")
+    repair_tasks = [
+        repair_agent.regenerate_smoothie_async(job) for job in repair_jobs
+    ]
 
-        if day_index is None or day_index in repaired_days:
+    results = await asyncio.gather(*repair_tasks)
+
+    applied_days: set[int] = set()
+    for job, repaired_smoothie in zip(repair_jobs, results):
+        if not repaired_smoothie:
             continue
 
-        original_smoothie = smoothie_plan.get_by_day(error.get("day"))
+        if smoothie_plan.replace_by_day(job.day_index, repaired_smoothie):
+            applied_days.add(job.day_index)
 
+    logger.info(
+        f"smoothie_repair_node completed for days={sorted(applied_days)}",
+        extra={
+            "repaired_days": sorted(applied_days),
+            "applied_count": len(applied_days),
+        },
+    )
+    return {
+        "smoothie_plan": smoothie_plan,
+        "repair_applied": bool(applied_days),
+        "repaired_days": sorted(applied_days),
+        "repair_attempts": repair_attempts + 1,
+    }
+
+
+def _build_repair_jobs(
+    smoothie_plan: SmoothiePlan, validation_errors: list[dict]
+) -> list[RepairRequest]:
+    """
+    Convert validation errors into unique repair jobs keyed by day number.
+
+    We use a day lookup map for O(1) recipe access instead of repeatedly scanning
+    the plan for every validation error.
+    """
+
+    recipes_by_day = {recipe.day: recipe for recipe in smoothie_plan.smoothies}
+    scheduled_days: set[int] = set()
+    repair_jobs: list[RepairRequest] = []
+
+    for error in validation_errors:
+        day_number = error.get("day")
+
+        if not isinstance(day_number, int) or day_number in scheduled_days:
+            continue
+
+        original_smoothie = recipes_by_day.get(day_number)
         if original_smoothie is None:
             logger.error(
-                f"Invalid day index in validation error: {day_index} to repair."
+                "smoothie_repair_node could not find smoothie for repair",
+                extra={"day_number": day_number, "error": error.get("error")},
             )
             continue
 
-        # Contextual Awareness:
-        # Provide the agent with all OTHER smoothies to ensure variety in the repair
         existing_smoothies = [
             smoothie
-            for idx, smoothie in enumerate(smoothie_plan.smoothies)
-            if idx != day_index
+            for smoothie in smoothie_plan.smoothies
+            if smoothie.day != day_number
         ]
 
-        repair_tasks.append(
-            repair_agent.regenerate_smoothie_async(
-                day_index=day_index,
-                original_smoothie=original_smoothie,
-                existing_smoothies=existing_smoothies,
+        repair_jobs.append(
+            RepairRequest(
+                day_index=day_number,
+                original_recipe=original_smoothie,
+                existing_recipes=tuple(existing_smoothies),
                 invalid_ingredients=error.get("invalid_ingredient"),
                 max_calories=settings.smoothie.max_calories,
             )
         )
-        task_mapping.append(day_index)
-        repaired_days.add(day_index)
+        scheduled_days.add(day_number)
 
-    results = await asyncio.gather(*repair_tasks)
+    return repair_jobs
 
-    applied_count = 0
-    for i, repaired_smoothie in enumerate(results):
-        if repaired_smoothie:
-            day_index = task_mapping[i]
-            smoothie_plan.smoothies[day_index] = repaired_smoothie
-            applied_count += 1
 
-    return {
-        "smoothie_plan": smoothie_plan,
-        "repair_applied": len(repaired_days) > 0,
-        "repaired_days": sorted(list(repaired_days)),
-        "repair_attempts": repair_attempts + 1,
-    }
+def _extract_days_from_errors(validation_errors: list[dict]) -> str:
+    day_values = []
+    for error in validation_errors:
+        day_value = error.get("day")
+        if day_value is not None:
+            day_values.append(str(day_value))
+    return "[" + ", ".join(day_values) + "]"

@@ -12,19 +12,17 @@ class CoachEmailAgent:
         self.structured_llm = llm.with_structured_output(CoachEmailContent)
 
     def generate_email(
-        self, recipient_name: str, smoothie_plan: str
+        self, recipient_name: str, smoothie_plan: str, coach_name: str
     ) -> CoachEmailContent:
         # Load the prompt
-        prompt_text = PromptLoader.load_prompt("coach_email.md")
-        prompt_template = PromptTemplate.from_template(prompt_text)
-
+        prompt_template = PromptLoader.load_prompt("coach_email.md")
         # Configure the structured output chain
-        strcutured_output = llm.with_structured_output(CoachEmailContent)
-        chain = prompt_template | strcutured_output
+        chain = prompt_template | self.structured_llm
 
         return chain.invoke(
             {
                 "recipient_name": recipient_name,
                 "smoothie_plan": smoothie_plan,
+                "coach_name": coach_name,
             }
         )

@@ -1,6 +1,9 @@
+import logging
 from app.constraints.dietary_constraints import FORBIDDEN_NUTS, FORBIDDEN_PHRASES
 from app.models.state import SmoothieWorkflowState
 from app.utils.text_utils import normalize_text
+
+logger = logging.getLogger(__name__)
 
 
 def nut_validation_node(state: SmoothieWorkflowState) -> dict:
@@ -16,8 +19,14 @@ def nut_validation_node(state: SmoothieWorkflowState) -> dict:
     # Access the plan correctly.
     smoothie_plan = state.get("smoothie_plan")
     validation_errors = []
+    day_numbers = _format_days(getattr(smoothie_plan, "smoothies", []))
+    logger.info(
+        f"nut_validation_node started for days={day_numbers}",
+        extra={"has_smoothie_plan": smoothie_plan is not None},
+    )
 
     if not smoothie_plan or not hasattr(smoothie_plan, "smoothies"):
+        logger.warning(f"nut_validation_node found missing or invalid plan for days={day_numbers}")
         return {
             "validation_passed": True,
             "validation_errors": ["Plan missing or invalid"],
@@ -59,7 +68,20 @@ def nut_validation_node(state: SmoothieWorkflowState) -> dict:
                 }
             )
 
+    logger.info(
+        f"nut_validation_node completed for days={day_numbers}",
+        extra={"validation_error_count": len(validation_errors)},
+    )
     return {
         "validation_passed": len(validation_errors) == 0,
         "validation_errors": validation_errors,
     }
+
+
+def _format_days(recipes) -> str:
+    day_values = []
+    for recipe in recipes:
+        day_value = getattr(recipe, "day", None)
+        if day_value is not None:
+            day_values.append(str(day_value))
+    return "[" + ", ".join(day_values) + "]"

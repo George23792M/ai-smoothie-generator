@@ -2,6 +2,7 @@ import logging
 
 from langchain_core.prompts import PromptTemplate
 
+from app.constraints.dietary_constraints import FORBIDDEN_NUTS, FORBIDDEN_PHRASES
 from app.models.smoothie import SmoothiePlan
 from app.services.llm_service import llm
 from app.utils.prompt_loader import PromptLoader
@@ -18,6 +19,7 @@ class RecipeAgent:
         dietary_preferences: str | None,
         nut_free: bool,
         daily_focus_instruction: str,
+        name_style_hint: str = "",
         validation_feedback: str | None = None,
     ) -> SmoothiePlan:
 
@@ -30,9 +32,11 @@ class RecipeAgent:
 
         # Check for nut-free instructions
         nut_free_insructions = (
-            "Ensure that the recipe does not include any nuts."
+            "STRICT NUT-FREE MODE: do not include any nuts, nut butter, nut milks, or nut-derived ingredients. "
+            f"Avoid these specific items: {', '.join(sorted(FORBIDDEN_NUTS | FORBIDDEN_PHRASES))}. "
+            "Use safe alternatives like oat milk, coconut milk, dairy milk, water, seeds, or yogurt instead."
             if nut_free
-            else "Nut allergy is not a concern, you can include nuts in the recipe if it fits the dietary preferences."
+            else "Nut allergy is not a concern, but still prioritize clean, balanced nutrition."
         )
 
         try:
@@ -44,6 +48,7 @@ class RecipeAgent:
                     "nut_free_instruction": nut_free_insructions,
                     "validation_feedback": validation_feedback or "None",
                     "daily_focus_instruction": daily_focus_instruction,
+                    "name_style_hint": name_style_hint or "Name the smoothie creatively and uniquely.",
                 }
             )
         except Exception as e:

@@ -11,6 +11,11 @@ The email should:
 - sound encouraging and motivational.
 - avoid robotic wording or  formulaic wording.
 - Feel personal and tailored to the recipient.
+- Use plain text only. Do not use markdown formatting, bullet symbols, or asterisks.
+- Write naturally formatted paragraphs and sentences only.
+- Use the recipient's name exactly once in the greeting.
+- Do not repeat the greeting in the body.
+- Do not add a sign-off or coach name. The HTML template will append the coach signature.
 
 # Safety & Conduct (Strict Constraints)
 - **Zero Tolerance for Profanity:** Do not use any swear words or offensive language.
@@ -21,6 +26,9 @@ The email should:
 # Inputs
 Recipient Name:
 {recipient_name}
+
+Coach Name:
+{coach_name}
 
 Smoothie Plan:
 {smoothie_plan}
