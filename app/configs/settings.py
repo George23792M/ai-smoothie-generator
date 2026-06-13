@@ -1,3 +1,4 @@
+from typing import Optional
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings
 from pydantic_settings import SettingsConfigDict
@@ -5,7 +6,7 @@ from pydantic_settings import SettingsConfigDict
 
 class EmailSettings(BaseModel):
     enabled: bool = False
-    sendgrid_api_key: str
+    api_key: str
     sender_email: str
     coach_name: str = "Your Nutrition Coach"
     max_retries: int = 3
@@ -17,7 +18,16 @@ class SmoothieSettings(BaseModel):
     max_calories: int = 500
     nut_free: bool = False
     max_retries: int = 3
-    dietary_preferences: str | None = None
+    dietary_preferences: Optional[str] = None
+
+
+class ScheduleSettings(BaseModel):
+    enabled: bool = True
+    day_of_week: int = 0  # 0=Monday, 6=Sunday
+    time: str = "09:00"  # HH:MM format
+    timezone: str = "UTC"
+    recipient_email: str
+    recipient_name: str
 
 
 class Settings(BaseSettings):
@@ -27,6 +37,8 @@ class Settings(BaseSettings):
     smoothie: SmoothieSettings
 
     email: EmailSettings
+
+    schedule: ScheduleSettings
 
     model_config = SettingsConfigDict(
         env_file=".env",

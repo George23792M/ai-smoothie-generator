@@ -1,4 +1,5 @@
 import logging
+from typing import Optional
 
 from langchain_core.prompts import PromptTemplate
 
@@ -16,11 +17,11 @@ class RecipeAgent:
     def generate_smoothie_plan(
         days: int,
         max_calories: int,
-        dietary_preferences: str | None,
+        dietary_preferences: Optional[str],
         nut_free: bool,
         daily_focus_instruction: str,
         name_style_hint: str = "",
-        validation_feedback: str | None = None,
+        validation_feedback: Optional[str] = None,
     ) -> SmoothiePlan:
 
         # Load the prompt
