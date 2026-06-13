@@ -30,6 +30,8 @@ Each smoothie must:
 * Avoid highly processed ingredients
 * Include healthy fats where appropriate
 * Include vegetables where appropriate
+* Do not include or suggest optional sweeteners (e.g., honey, maple syrup, agave, dates) to alter flavor profiles. All sweetness must derive purely from whole, fibrous fruit.
+* When a protein powder is required in a Soy-Free or Nut-Free state, explicitly specify a clean source variant (e.g., "pea protein powder", "hemp protein powder", "pumpkin seed protein powder") to ensure absolute safety compliance.
 
 # Variety Requirements
 
@@ -62,4 +64,7 @@ For every smoothie, you must provide:
 # Inputs
 * Dietary Preferences: {dietary_preferences}
 * Nut-Free Requirement: {nut_free_instruction}
+* Gluten-Free Requirement: {gluten_free_instruction}
+* Dairy-Free Requirement: {dairy_free_instruction}
+* Soy-Free Requirement: {soy_free_instruction}
 * Validation Feedback: {validation_feedback}

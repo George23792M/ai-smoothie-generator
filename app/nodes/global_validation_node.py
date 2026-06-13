@@ -4,14 +4,16 @@ from typing import Any, List, Optional, Set, Tuple
 
 from pydantic import ValidationError
 
+from app.configs.settings import settings 
 from app.models.smoothie import SmoothiePlan, SmoothieRecipe
 from app.models.state import SmoothieWorkflowState
 from app.utils.text_utils import normalize_text
+from app.constraints.dietary_constraints import FORBIDDEN_NUTS, FORBIDDEN_NUT_PHRASES, FORBIDDEN_GLUTEN_PHRASES, FORBIDDEN_GLUTEN, FORBIDDEN_DAIRY, FORBIDDEN_DAIRY_PHRASES, FORBIDDEN_SOY, FORBIDDEN_SOY_PHRASES
 
 logger = logging.getLogger(__name__)
 
 
-def duplicate_validation_node(state: SmoothieWorkflowState) -> dict:
+def global_validation_node(state: SmoothieWorkflowState) -> dict:
     """
     Validate the generated smoothie plan for completeness, structure, and uniqueness.
 
@@ -47,7 +49,7 @@ def duplicate_validation_node(state: SmoothieWorkflowState) -> dict:
         and len(recipes_to_validate) < expected_days
     ):
         logger.info(
-            f"duplicate_validation_node waiting for more worker outputs for days={_format_recipe_days(recipes_to_validate)}",
+            f"global_validation_node waiting for more worker outputs for days={_format_recipe_days(recipes_to_validate)}",
             extra={
                 "raw_recipe_count": len(raw_recipes),
                 "validation_recipe_count": len(recipes_to_validate),
@@ -61,7 +63,7 @@ def duplicate_validation_node(state: SmoothieWorkflowState) -> dict:
         }
 
     if not recipes_to_validate:
-        logger.warning("duplicate_validation_node found no recipes to validate")
+        logger.warning("global_validation_node found no recipes to validate")
         return _failure_response(
             [
                 _validation_error(
@@ -83,10 +85,11 @@ def duplicate_validation_node(state: SmoothieWorkflowState) -> dict:
 
     validation_errors.extend(_validate_expected_days(expected_days, valid_recipes))
     validation_errors.extend(_validate_uniqueness(valid_recipes))
+    validation_errors.extend(_validate_global_dietary_constraints(valid_recipes))
 
     if validation_errors:
         logger.warning(
-            f"duplicate_validation_node failed validation for days={_format_recipe_days(valid_recipes)}",
+            f"global_validation_node failed validation for days={_format_recipe_days(valid_recipes)}",
             extra={"validation_error_count": len(validation_errors)},
         )
         return _failure_response(validation_errors)
@@ -96,7 +99,7 @@ def duplicate_validation_node(state: SmoothieWorkflowState) -> dict:
     )
 
     logger.info(
-        f"duplicate_validation_node completed successfully for days={_format_recipe_days(compiled_plan.smoothies)}",
+        f"global_validation_node completed successfully for days={_format_recipe_days(compiled_plan.smoothies)}",
         extra={"validated_recipe_count": len(compiled_plan.smoothies)},
     )
     return {
@@ -105,6 +108,88 @@ def duplicate_validation_node(state: SmoothieWorkflowState) -> dict:
         "validation_passed": True,
         "validation_errors": [],
     }
+
+
+def _validate_global_dietary_constraints(recipes: List[SmoothieRecipe]) -> List[dict]:
+    """
+    Check for any dietary constraints that apply across the entire plan, such as nut-free.
+    """
+
+    errors: List[dict] = []
+
+    for index, recipe in enumerate(recipes):
+        recipe_text = _normalize_for_validation(
+            " ".join([
+                recipe.name,
+                " ".join(recipe.ingredients),
+                " ".join(recipe.instructions),
+                recipe.weight_loss_benefits or "",
+            ])
+        )
+    tokens = set(recipe_text.split())
+    
+    # Nut Guardrails: 
+    if settings.smoothie.nut_free:
+        if any(nut in tokens for nut in FORBIDDEN_NUTS) or any(nut_phrase in recipe_text for nut_phrase in FORBIDDEN_NUT_PHRASES):
+            errors.append(
+                _validation_error(
+                    index=index,
+                    day=recipe.day,
+                    smoothie_name=recipe.name,
+                    error="forbidden_nut_allergen",
+                    field="ingredients",
+                    invalid_ingredient="contains_nuts",
+                    detail="This recipe appears to contain nuts or nut derivatives, which violates the nut-free constraint.",
+                )
+            )
+    
+    # Gluten Guardrails:
+    if settings.smoothie.gluten_free:
+        if any(gluten in tokens for gluten in FORBIDDEN_GLUTEN) or any(gluten_phrase in recipe_text for gluten_phrase in FORBIDDEN_GLUTEN_PHRASES):
+            errors.append(
+                _validation_error(
+                    index=index,
+                    day=recipe.day,
+                    smoothie_name=recipe.name,
+                    error="forbidden_gluten_allergen",
+                    field="ingredients",
+                    invalid_ingredient="contains_gluten",
+                    detail="This recipe appears to contain gluten or gluten derivatives, which violates the gluten-free constraint.",
+                )
+            )
+    
+    # Diary Guardrails:
+    if settings.smoothie.dairy_free:
+        if any(dairy in tokens for dairy in FORBIDDEN_DAIRY) or any(dairy_phrase in recipe_text for dairy_phrase in FORBIDDEN_DAIRY_PHRASES):
+            errors.append(
+                _validation_error(
+                    index=index,
+                    day=recipe.day,
+                    smoothie_name=recipe.name,
+                    error="forbidden_dairy_allergen",
+                    field="ingredients",
+                    invalid_ingredient="contains_dairy",
+                    detail="This recipe appears to contain dairy or dairy derivatives, which violates the dairy-free constraint.",
+                )
+            )        
+        
+    # Soy Guardrails:
+    if settings.smoothie.soy_free:
+        if any(soy in tokens for soy in FORBIDDEN_SOY) or any(soy_phrase in recipe_text for soy_phrase in FORBIDDEN_SOY_PHRASES):
+            errors.append(
+                _validation_error(
+                    index=index,
+                    day=recipe.day,
+                    smoothie_name=recipe.name,
+                    error="forbidden_soy_allergen",
+                    field="ingredients",
+                    invalid_ingredient="contains_soy",
+                    detail="This recipe appears to contain soy or soy derivatives, which violates the soy-free constraint.",
+                )
+            )    
+    
+    return errors        
+
 
 
 def _coerce_recipe(

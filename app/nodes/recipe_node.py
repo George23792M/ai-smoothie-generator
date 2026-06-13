@@ -2,10 +2,9 @@ import logging
 import random
 from typing import List, Optional, TypedDict
 
-from app.constraints.dietary_constraints import FORBIDDEN_NUTS, FORBIDDEN_PHRASES
+from app.constraints.dietary_constraints import FORBIDDEN_NUTS, FORBIDDEN_NUT_PHRASES, FORBIDDEN_GLUTEN, FORBIDDEN_GLUTEN_PHRASES, FORBIDDEN_DAIRY, FORBIDDEN_DAIRY_PHRASES, FORBIDDEN_SOY, FORBIDDEN_SOY_PHRASES
 from app.agents.recipe_agent import RecipeAgent
 from app.configs.settings import settings
-from app.models import state
 from app.models.state import SmoothieWorkflowState, SmoothieRecipe
 from app.utils.text_utils import normalize_text
 from langgraph.constants import Send
@@ -141,6 +140,9 @@ def daily_recipe_worker(state: DailyWorkerInput) -> dict:
             max_calories=settings.smoothie.max_calories,
             dietary_preferences=state.get("dietary_preferences", "None"),
             nut_free=settings.smoothie.nut_free,
+            gluten_free=settings.smoothie.gluten_free,
+            dairy_free=settings.smoothie.dairy_free,
+            soy_free=settings.smoothie.soy_free,
             daily_focus_instruction=state.get("daily_focus_instruction", ""),
             name_style_hint=state.get("name_style_hint", ""),
             validation_feedback=validation_feedback,
@@ -163,18 +165,20 @@ def daily_recipe_worker(state: DailyWorkerInput) -> dict:
         candidate_recipe: SmoothieRecipe = single_day_recipe.smoothies[0]
         candidate_recipe.day = state.get("day_number")
 
-        if settings.smoothie.nut_free and _contains_forbidden_nuts(candidate_recipe):
+        is_violating, violation_reason = _check_local_dietary_compliance(candidate_recipe)
+        if is_violating:
             logger.warning(
-                "daily_recipe_worker generated nut-restricted recipe; retrying",
+                "daily_recipe_worker generated restricted recipe; retrying locally",
                 extra={
                     "day_number": state.get("day_number"),
                     "attempt": attempt,
                     "recipe_name": candidate_recipe.name,
+                    "reason": violation_reason,
                 },
             )
             validation_feedback = (
-                f"The previous attempt for day {state.get('day_number')} included a forbidden nut ingredient. "
-                "Replace all nuts, nut milks, and nut butters with safe alternatives."
+                f"The previous attempt for day {state.get('day_number')} failed validation: {violation_reason} Please ensure the recipe fully complies with the specified dietary restrictions. "
+                "Produce a new recipe that meets all requirements and does not include any restricted ingredients or phrases."
             )
             continue
 
@@ -186,9 +190,10 @@ def daily_recipe_worker(state: DailyWorkerInput) -> dict:
             "daily_recipe_worker failed to generate a valid recipe",
             extra={"day_number": state.get("day_number")},
         )
-        raise ValueError(
-            f"RecipeAgent failed to generate a valid recipe for day {state.get('day_number')}"
-        )
+        return {
+            "raw_recipes": [],
+            "completed_workers": 1,
+        }
 
     result = {
         "raw_recipes": [recipe],
@@ -257,23 +262,40 @@ def _generate_shuffled_name_styles(state: SmoothieWorkflowState) -> List[str]:
     return style_hints
 
 
-def _contains_forbidden_nuts(recipe: SmoothieRecipe) -> bool:
+def _check_local_dietary_compliance(recipe: SmoothieRecipe) -> tuple[bool, str]:
     """
-    Fast local nut check to keep obviously invalid recipes out of the graph.
+    Fast local dietary compliance check to keep obviously invalid recipes out of the graph.
     """
+    name_clean = normalize_text(recipe.name)
+    ingredients_clean = normalize_text(" ".join(recipe.ingredients))
+    
+    instruction_raw =" ".join(recipe.instructions) if isinstance(recipe.instructions, list) else (recipe.instructions or "")
+    instruction_clean = normalize_text(instruction_raw)
+    
+    benefits_clean = normalize_text(" ".join(recipe.weight_loss_benefits or ""))
+    
+    recipe_text = f"{name_clean} | {ingredients_clean} | {instruction_clean} | {benefits_clean}"
 
-    recipe_text = normalize_text(
-        " ".join(
-            [
-                recipe.name,
-                " ".join(recipe.ingredients),
-                " ".join(recipe.instructions),
-                recipe.weight_loss_benefits,
-            ]
-        )
-    )
     tokens = set(recipe_text.split())
-
-    return any(nut in tokens for nut in FORBIDDEN_NUTS) or any(
-        phrase in recipe_text for phrase in FORBIDDEN_PHRASES
-    )
+    
+    # 1. Nut check:
+    if settings.smoothie.nut_free:
+        if any(nut in tokens for nut in FORBIDDEN_NUTS) or any(phrase in recipe_text for phrase in FORBIDDEN_NUT_PHRASES):
+            return True, "Recipe contains forbidden nut ingredients or phrases."
+    
+    #2. Gluten check:
+    if settings.smoothie.gluten_free:
+        if any(gluten in tokens for gluten in FORBIDDEN_GLUTEN) or any(phrase in recipe_text for phrase in FORBIDDEN_GLUTEN_PHRASES):
+            return True, "Recipe contains forbidden gluten ingredients or phrases."
+        
+    #3. Dairy check:
+    if settings.smoothie.dairy_free:
+        if any(dairy in tokens for dairy in FORBIDDEN_DAIRY) or any(phrase in recipe_text for phrase in FORBIDDEN_DAIRY_PHRASES):
+            return True, "Recipe contains forbidden dairy ingredients or phrases."
+    
+    #4. Soy check:
+    if settings.smoothie.soy_free:
+        if any(soy in tokens for soy in FORBIDDEN_SOY) or any(phrase in recipe_text for phrase in FORBIDDEN_SOY_PHRASES):
+            return True, "Recipe contains forbidden soy ingredients or phrases."        
+    
+    return False, ""

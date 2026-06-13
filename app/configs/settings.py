@@ -16,9 +16,15 @@ class EmailSettings(BaseModel):
 class SmoothieSettings(BaseModel):
     days: int = 7
     max_calories: int = 500
-    nut_free: bool = False
     max_retries: int = 3
+    
     dietary_preferences: Optional[str] = None
+    
+    # Allergen flags
+    nut_free: bool = False
+    gluten_free: bool = False
+    dairy_free: bool = False
+    soy_free: bool = False
 
 
 class ScheduleSettings(BaseModel):

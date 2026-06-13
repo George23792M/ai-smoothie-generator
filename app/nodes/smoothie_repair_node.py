@@ -7,7 +7,7 @@ from typing import Any
 
 from app.agents.recipe_repair_agent import RepairRequest, RecipeRepairAgent
 from app.configs.settings import settings
-from app.models.smoothie import SmoothiePlan
+from app.models.smoothie import SmoothiePlan, SmoothieRecipe
 from app.models.state import SmoothieWorkflowState
 
 logger = logging.getLogger(__name__)
@@ -29,10 +29,10 @@ async def smoothie_repair_node(state: SmoothieWorkflowState) -> dict[str, Any]:
     4. Returns the updated plan and repair metadata for the next workflow step.
     """
 
-    smoothie_plan = deepcopy(state.get("smoothie_plan"))
     validation_errors = state.get("validation_errors", [])
     repair_attempts = state.get("repair_attempts", 0)
     requested_days = _extract_days_from_errors(validation_errors)
+    
     logger.info(
         f"smoothie_repair_node started for days={requested_days}",
         extra={
@@ -54,6 +54,17 @@ async def smoothie_repair_node(state: SmoothieWorkflowState) -> dict[str, Any]:
             "repair_attempts": repair_attempts,
             "repair_failed": bool(validation_errors),
         }
+        
+    state_plan = state.get("smoothie_plan")
+    if state_plan is not None:
+        smoothie_plan = deepcopy(state_plan)
+    else:
+        raw_recipes = state.get("raw_recipes") or []
+        coerced_raw = [
+            r for r in raw_recipes 
+            if isinstance(r, SmoothieRecipe) or (isinstance(r, dict) and "day" in r)
+        ]
+        smoothie_plan = SmoothiePlan(smoothies=coerced_raw)
 
     repair_jobs = _build_repair_jobs(smoothie_plan, validation_errors)
 
@@ -137,7 +148,7 @@ def _build_repair_jobs(
                 day_index=day_number,
                 original_recipe=original_smoothie,
                 existing_recipes=tuple(existing_smoothies),
-                invalid_ingredients=error.get("invalid_ingredient"),
+                invalid_ingredients=error.get("detail"),
                 max_calories=settings.smoothie.max_calories,
             )
         )
