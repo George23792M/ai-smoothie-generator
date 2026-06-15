@@ -82,7 +82,8 @@ def build_graph():
         },
     )
 
-    workflow.add_edge("repair", "coordinator")
+    # Re-validate the repaired plan instead of restarting the entire fan-out.
+    workflow.add_edge("repair", "global_validation")
     workflow.add_edge("coach_email", "render_html")
     workflow.add_edge("render_html", "send_email")
     workflow.add_edge("send_email", END)

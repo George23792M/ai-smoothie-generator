@@ -30,6 +30,7 @@ def global_validation_node(state: SmoothieWorkflowState) -> dict:
 
     smoothie_plan = state.get("smoothie_plan")
     raw_recipes = state.get("raw_recipes") or []
+    completed_workers = state.get("completed_workers", 0)
     recipes_to_validate = (
         list(getattr(smoothie_plan, "smoothies", [])) if smoothie_plan else raw_recipes
     )
@@ -43,24 +44,54 @@ def global_validation_node(state: SmoothieWorkflowState) -> dict:
         },
     )
 
-    if (
-        isinstance(expected_days, int)
-        and expected_days > 0
-        and len(recipes_to_validate) < expected_days
-    ):
-        logger.info(
-            f"global_validation_node waiting for more worker outputs for days={_format_recipe_days(recipes_to_validate)}",
-            extra={
-                "raw_recipe_count": len(raw_recipes),
-                "validation_recipe_count": len(recipes_to_validate),
-                "expected_days": expected_days,
-            },
-        )
-        return {
-            "validation_ready": False,
-            "validation_passed": False,
-            "validation_errors": [],
-        }
+    if isinstance(expected_days, int) and expected_days > 0:
+        if completed_workers < expected_days:
+            logger.info(
+                f"global_validation_node waiting for more worker outputs for days={_format_recipe_days(recipes_to_validate)}",
+                extra={
+                    "raw_recipe_count": len(raw_recipes),
+                    "validation_recipe_count": len(recipes_to_validate),
+                    "expected_days": expected_days,
+                    "completed_workers": completed_workers,
+                },
+            )
+            return {
+                "validation_ready": False,
+                "validation_passed": False,
+                "validation_errors": [],
+            }
+
+        if len(recipes_to_validate) < expected_days:
+            missing_days = sorted(
+                set(range(1, expected_days + 1))
+                - {
+                    recipe.day
+                    for recipe in recipes_to_validate
+                    if isinstance(recipe.day, int)
+                }
+            )
+            logger.warning(
+                "global_validation_node found missing worker outputs after all workers completed",
+                extra={
+                    "raw_recipe_count": len(raw_recipes),
+                    "validation_recipe_count": len(recipes_to_validate),
+                    "expected_days": expected_days,
+                    "completed_workers": completed_workers,
+                    "missing_days": missing_days,
+                },
+            )
+            return _failure_response(
+                [
+                    _validation_error(
+                        error="missing_worker_output",
+                        field="raw_recipes",
+                        detail=(
+                            f"Expected {expected_days} worker outputs but only received "
+                            f"{len(recipes_to_validate)} valid recipes."
+                        ),
+                    )
+                ]
+            )
 
     if not recipes_to_validate:
         logger.warning("global_validation_node found no recipes to validate")
@@ -126,67 +157,75 @@ def _validate_global_dietary_constraints(recipes: List[SmoothieRecipe]) -> List[
                 recipe.weight_loss_benefits or "",
             ])
         )
-    tokens = set(recipe_text.split())
-    
-    # Nut Guardrails: 
-    if settings.smoothie.nut_free:
-        if any(nut in tokens for nut in FORBIDDEN_NUTS) or any(nut_phrase in recipe_text for nut_phrase in FORBIDDEN_NUT_PHRASES):
-            errors.append(
-                _validation_error(
-                    index=index,
-                    day=recipe.day,
-                    smoothie_name=recipe.name,
-                    error="forbidden_nut_allergen",
-                    field="ingredients",
-                    invalid_ingredient="contains_nuts",
-                    detail="This recipe appears to contain nuts or nut derivatives, which violates the nut-free constraint.",
+        tokens = set(recipe_text.split())
+
+        # Nut Guardrails:
+        if settings.smoothie.nut_free:
+            if any(nut in tokens for nut in FORBIDDEN_NUTS) or any(
+                nut_phrase in recipe_text for nut_phrase in FORBIDDEN_NUT_PHRASES
+            ):
+                errors.append(
+                    _validation_error(
+                        index=index,
+                        day=recipe.day,
+                        smoothie_name=recipe.name,
+                        error="forbidden_nut_allergen",
+                        field="ingredients",
+                        invalid_ingredient="contains_nuts",
+                        detail="This recipe appears to contain nuts or nut derivatives, which violates the nut-free constraint.",
+                    )
                 )
-            )
-    
-    # Gluten Guardrails:
-    if settings.smoothie.gluten_free:
-        if any(gluten in tokens for gluten in FORBIDDEN_GLUTEN) or any(gluten_phrase in recipe_text for gluten_phrase in FORBIDDEN_GLUTEN_PHRASES):
-            errors.append(
-                _validation_error(
-                    index=index,
-                    day=recipe.day,
-                    smoothie_name=recipe.name,
-                    error="forbidden_gluten_allergen",
-                    field="ingredients",
-                    invalid_ingredient="contains_gluten",
-                    detail="This recipe appears to contain gluten or gluten derivatives, which violates the gluten-free constraint.",
+
+        # Gluten Guardrails:
+        if settings.smoothie.gluten_free:
+            if any(gluten in tokens for gluten in FORBIDDEN_GLUTEN) or any(
+                gluten_phrase in recipe_text for gluten_phrase in FORBIDDEN_GLUTEN_PHRASES
+            ):
+                errors.append(
+                    _validation_error(
+                        index=index,
+                        day=recipe.day,
+                        smoothie_name=recipe.name,
+                        error="forbidden_gluten_allergen",
+                        field="ingredients",
+                        invalid_ingredient="contains_gluten",
+                        detail="This recipe appears to contain gluten or gluten derivatives, which violates the gluten-free constraint.",
+                    )
                 )
-            )
-    
-    # Diary Guardrails:
-    if settings.smoothie.dairy_free:
-        if any(dairy in tokens for dairy in FORBIDDEN_DAIRY) or any(dairy_phrase in recipe_text for dairy_phrase in FORBIDDEN_DAIRY_PHRASES):
-            errors.append(
-                _validation_error(
-                    index=index,
-                    day=recipe.day,
-                    smoothie_name=recipe.name,
-                    error="forbidden_dairy_allergen",
-                    field="ingredients",
-                    invalid_ingredient="contains_dairy",
-                    detail="This recipe appears to contain dairy or dairy derivatives, which violates the dairy-free constraint.",
+
+        # Dairy Guardrails:
+        if settings.smoothie.dairy_free:
+            if any(dairy in tokens for dairy in FORBIDDEN_DAIRY) or any(
+                dairy_phrase in recipe_text for dairy_phrase in FORBIDDEN_DAIRY_PHRASES
+            ):
+                errors.append(
+                    _validation_error(
+                        index=index,
+                        day=recipe.day,
+                        smoothie_name=recipe.name,
+                        error="forbidden_dairy_allergen",
+                        field="ingredients",
+                        invalid_ingredient="contains_dairy",
+                        detail="This recipe appears to contain dairy or dairy derivatives, which violates the dairy-free constraint.",
+                    )
                 )
-            )        
-        
-    # Soy Guardrails:
-    if settings.smoothie.soy_free:
-        if any(soy in tokens for soy in FORBIDDEN_SOY) or any(soy_phrase in recipe_text for soy_phrase in FORBIDDEN_SOY_PHRASES):
-            errors.append(
-                _validation_error(
-                    index=index,
-                    day=recipe.day,
-                    smoothie_name=recipe.name,
-                    error="forbidden_soy_allergen",
-                    field="ingredients",
-                    invalid_ingredient="contains_soy",
-                    detail="This recipe appears to contain soy or soy derivatives, which violates the soy-free constraint.",
+
+        # Soy Guardrails:
+        if settings.smoothie.soy_free:
+            if any(soy in tokens for soy in FORBIDDEN_SOY) or any(
+                soy_phrase in recipe_text for soy_phrase in FORBIDDEN_SOY_PHRASES
+            ):
+                errors.append(
+                    _validation_error(
+                        index=index,
+                        day=recipe.day,
+                        smoothie_name=recipe.name,
+                        error="forbidden_soy_allergen",
+                        field="ingredients",
+                        invalid_ingredient="contains_soy",
+                        detail="This recipe appears to contain soy or soy derivatives, which violates the soy-free constraint.",
+                    )
                 )
-            )    
     
     return errors        
 

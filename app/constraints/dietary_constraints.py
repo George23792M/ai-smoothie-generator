@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 # Using Tuple for immutability and faster lookups
 FORBIDDEN_NUTS = {
     "almond",
@@ -48,4 +50,58 @@ FORBIDDEN_SOY = {
 
 FORBIDDEN_SOY_PHRASES = {
     "soy milk", "soy protein", "soy lecithin", "soy protein isolate"
+}
+
+
+@dataclass(frozen=True)
+class DietaryRestrictionProfile:
+    label: str
+    forbidden_items: tuple[str, ...]
+    safe_examples: tuple[str, ...]
+
+
+COMMON_SAFE_EXAMPLES: tuple[str, ...] = (
+    "water",
+    "coconut water",
+    "pea protein",
+    "hemp protein",
+    "rice milk",
+)
+
+
+PROFILE_SAFE_EXAMPLES: dict[str, tuple[str, ...]] = {
+    "gluten_free": ("chia seeds", "flax seeds"),
+    "nut_free": ("pumpkin seed protein", "chia seeds", "flax seeds"),
+    "soy_free": ("pumpkin seed protein", "sunflower seed butter"),
+    "dairy_free": ("pumpkin seed protein",),
+}
+
+
+def build_safe_examples(profile_key: str) -> tuple[str, ...]:
+    """Combine the shared safe examples with profile-specific additions."""
+
+    return COMMON_SAFE_EXAMPLES + PROFILE_SAFE_EXAMPLES.get(profile_key, ())
+
+
+DIETARY_RESTRICTION_PROFILES: dict[str, DietaryRestrictionProfile] = {
+    "nut_free": DietaryRestrictionProfile(
+        label="Nut-Free",
+        forbidden_items=tuple(sorted(FORBIDDEN_NUTS | FORBIDDEN_NUT_PHRASES)),
+        safe_examples=build_safe_examples("nut_free"),
+    ),
+    "gluten_free": DietaryRestrictionProfile(
+        label="Gluten-Free",
+        forbidden_items=tuple(sorted(FORBIDDEN_GLUTEN | FORBIDDEN_GLUTEN_PHRASES)),
+        safe_examples=build_safe_examples("gluten_free"),
+    ),
+    "dairy_free": DietaryRestrictionProfile(
+        label="Dairy-Free",
+        forbidden_items=tuple(sorted(FORBIDDEN_DAIRY | FORBIDDEN_DAIRY_PHRASES)),
+        safe_examples=build_safe_examples("dairy_free"),
+    ),
+    "soy_free": DietaryRestrictionProfile(
+        label="Soy-Free",
+        forbidden_items=tuple(sorted(FORBIDDEN_SOY | FORBIDDEN_SOY_PHRASES)),
+        safe_examples=build_safe_examples("soy_free"),
+    ),
 }
