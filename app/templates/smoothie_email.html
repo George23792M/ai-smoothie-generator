@@ -5,62 +5,295 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Your Smoothie Plan</title>
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 8px; border: 1px solid #e0e0e0; }
-        .header { text-align: center; border-bottom: 2px solid #4CAF50; padding-bottom: 15px; margin-bottom: 25px; }
-        
-        /* Fixed: Added missing Coach Section styles */
-        .coach-section { margin-bottom: 30px; line-height: 1.6; color: #444; }
-        .greeting { font-size: 18px; font-weight: bold; color: #2e7d32; margin-bottom: 10px; }
-        .body-text { margin-bottom: 15px; white-space: pre-line; }
-        .quote-box { font-style: italic; background: #f9f9f9; padding: 15px; border-left: 4px solid #4CAF50; margin: 15px 0; }
-        .closing { margin-top: 15px; font-weight: 500; }
-
-        .smoothie-card { border-bottom: 1px solid #eee; padding: 20px 0; }
-        .smoothie-card:last-child { border-bottom: none; }
-        .smoothie-name { color: #2e7d32; font-size: 20px; margin: 0; }
-        .meta { color: #666; font-size: 14px; margin: 5px 0; }
-        .macros { background: #f9f9f9; padding: 12px; border-radius: 4px; display: flex; justify-content: space-around; margin: 15px 0; }
-        .macro-item { text-align: center; font-size: 12px; }
-        .macro-val { font-weight: bold; display: block; color: #2e7d32; font-size: 14px; }
-        .benefits { font-style: italic; color: #555; background: #e8f5e9; padding: 12px; border-left: 4px solid #4CAF50; margin: 15px 0; }
+        :root {
+            --navy: #07182e;
+            --navy-2: #0e2a4d;
+            --navy-3: #1d4d8f;
+            --mint: #70d6b0;
+            --mint-soft: rgba(112, 214, 176, 0.14);
+            --text: #edf4ff;
+            --muted: #b6c5db;
+            --line: rgba(255, 255, 255, 0.12);
+            --paper: rgba(11, 27, 51, 0.98);
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(33, 76, 128, 0.35), transparent 30%),
+                radial-gradient(circle at bottom right, rgba(79, 172, 105, 0.14), transparent 26%),
+                linear-gradient(180deg, #050f1e 0%, #091a33 42%, #0e2341 100%);
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+        }
+        .container {
+            max-width: 620px;
+            margin: 0 auto;
+            background: linear-gradient(180deg, rgba(9, 21, 41, 0.98), rgba(11, 27, 51, 0.98));
+            padding: 28px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid rgba(112, 214, 176, 0.7);
+            padding-bottom: 15px;
+            margin-bottom: 22px;
+        }
+        .eyebrow {
+            margin: 0 0 8px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #92f0cc;
+            font-weight: bold;
+        }
+        .title {
+            margin: 0;
+            font-size: 28px;
+            color: #f3f9ff;
+        }
+        .coach-section {
+            margin-bottom: 28px;
+            line-height: 1.6;
+            color: var(--text);
+        }
+        .greeting {
+            font-size: 18px;
+            font-weight: bold;
+            color: #9ee9cd;
+            margin-bottom: 10px;
+        }
+        .coach-copy {
+            margin-bottom: 14px;
+            white-space: pre-line;
+            color: #edf4ff;
+        }
+        .quote-box {
+            font-style: italic;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-left: 4px solid #7ee0bf;
+            margin: 15px 0;
+            border-radius: 10px;
+            color: #f3f9ff;
+        }
+        .closing {
+            margin-top: 15px;
+            font-weight: 500;
+            color: #edf4ff;
+        }
+        .section-title {
+            border-top: 1px solid var(--line);
+            padding-top: 20px;
+            color: #f3f9ff;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-top: 24px;
+        }
+        .recipe-card {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 20px 0;
+        }
+        .recipe-card:last-child {
+            border-bottom: none;
+        }
+        .recipe-name {
+            color: #f3f9ff;
+            font-size: 20px;
+            margin: 0;
+        }
+        .meta {
+            color: #dceefe;
+            font-size: 14px;
+            margin: 6px 0 0;
+        }
+        .meta strong {
+            color: #9ee9cd;
+        }
+        .ingredients {
+            margin: 10px 0 0;
+            color: #f3f9ff;
+        }
+        .ingredients ul, .instructions ol {
+            margin: 10px 0 0 20px;
+            padding: 0;
+            color: #edf4ff;
+        }
+        .ingredients li, .instructions li {
+            color: #edf4ff;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+        .ingredients h3, .instructions h3 {
+            color: #9ee9cd;
+            margin-bottom: 6px;
+        }
+        .benefits {
+            font-style: italic;
+            color: #dceefe;
+            background: var(--mint-soft);
+            padding: 12px;
+            border-left: 4px solid var(--mint);
+            margin: 15px 0 0;
+            border-radius: 10px;
+        }
+        .grocery-block {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 10px;
+        }
+        .grocery-category {
+            margin: 16px 0 8px;
+            color: #9ee9cd;
+            font-weight: bold;
+            font-size: 15px;
+            text-transform: capitalize;
+        }
+        .grocery-list {
+            margin: 0 0 8px 18px;
+            padding: 0;
+        }
+        .grocery-item {
+            margin-bottom: 8px;
+        }
+        .grocery-item-name {
+            font-weight: 600;
+            color: #f3f9ff;
+        }
+        .footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 28px;
+            padding-top: 18px;
+            border-top: 1px solid var(--line);
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 12px;
+                background: #f4f7f5;
+                color: #243447;
+            }
+            .container {
+                padding: 18px;
+                background: #ffffff;
+                border: 1px solid #d9e2ec;
+                box-shadow: none;
+            }
+            .header {
+                border-bottom-color: #4caf50;
+            }
+            .eyebrow,
+            .greeting,
+            .section-title,
+            .grocery-category,
+            .ingredients h3,
+            .instructions h3,
+            .recipe-name {
+                color: #2e7d32;
+            }
+            .title {
+                font-size: 24px;
+                color: #222;
+            }
+            .coach-section,
+            .grocery-block,
+            .recipe-card {
+                color: #333;
+            }
+            .coach-copy,
+            .closing,
+            .meta,
+            .footer,
+            .ingredients li,
+            .instructions li,
+            .benefits {
+                color: #444;
+            }
+            .quote-box {
+                background: #f9f9f9;
+                color: #333;
+                border-left-color: #4caf50;
+            }
+            .benefits {
+                background: #e8f5e9;
+                border-left-color: #4caf50;
+            }
+            .grocery-block {
+                background: #fafafa;
+                border-color: #ececec;
+            }
+            .grocery-item-name,
+            .meta strong {
+                color: #222;
+            }
+            .recipe-name {
+                font-size: 18px;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1 style="margin:0;">Your Personalized Smoothie Plan</h1>
+            <div class="eyebrow">Weekly Wellness Delivery</div>
+            <h1 class="title">Your Personalized Smoothie Plan</h1>
         </div>
 
-        <!-- Coach Content Section -->
         <div class="coach-section">
             <div class="greeting">{{ coach_email.greeting }}</div>
-            <div class="body-text">{{ coach_email.body }}</div>
+            <div class="coach-copy">{{ coach_email.body }}</div>
+            {% if coach_email.motivational_quote %}
             <div class="quote-box">"{{ coach_email.motivational_quote }}"</div>
-            <div class="closing">{{ coach_email.closing_message }}</div>
-            <div class="closing" style="margin-top: 20px;">Best,<br>{{ coach_name }}</div>
+            {% endif %}
+            <div class="coach-copy">{{ coach_email.closing_message }}</div>
+            <div class="closing">Best,<br>{{ coach_name }}</div>
         </div>
 
-        <h2 style="border-top: 1px solid #eee; padding-top: 20px; color: #666; font-size: 16px; text-transform: uppercase;">Your Recipes</h2>
-
-        {% for smoothie in smoothie_plan.smoothies %}
-        <div class="smoothie-card">
-            <h2 class="smoothie-name">Day {{ smoothie.day }}: {{ smoothie.name }}</h2>
-            <!-- Fixed Typos: preparation_time -->
-            <p class="meta"><strong>Time:</strong> {{ smoothie.preparation_time }} | <strong>Calories:</strong> {{ smoothie.calories }}</p>
-            <h3>Ingredients</h3>
-            <ul>
-                {% for ingredient in smoothie.ingredients %}
-                <li>{{ ingredient }}</li>
+        {% if grocery_list and grocery_list.items %}
+        <div class="section-title">Grocery List</div>
+        <div class="grocery-block">
+            {% for section in grocery_sections %}
+            <div class="grocery-category">{{ section.category }}</div>
+            <ul class="grocery-list">
+                {% for item in section.grocery_items %}
+                <li class="grocery-item">
+                    <span class="grocery-item-name">{{ item.name }}</span>
+                </li>
                 {% endfor %}
             </ul>
+            {% endfor %}
+        </div>
+        {% endif %}
 
-            <h3>Instructions</h3>
-            <ol>
-                {% for step in smoothie.instructions %}
-                <li>{{ step }}</li>
-                {% endfor %}
-            </ol>
+        <div class="section-title">Your Recipes</div>
+        {% for smoothie in smoothie_plan.smoothies %}
+        <div class="recipe-card">
+            <h2 class="recipe-name">Day {{ smoothie.day }}: {{ smoothie.name }}</h2>
+            <p class="meta"><strong>Time:</strong> {{ smoothie.preparation_time }} | <strong>Calories:</strong> {{ smoothie.calories }}</p>
+
+            <div class="ingredients">
+                <h3>Ingredients</h3>
+                <ul>
+                    {% for ingredient in smoothie.ingredients %}
+                    <li>{{ ingredient }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="instructions">
+                <h3>Instructions</h3>
+                <ol>
+                    {% for step in smoothie.instructions %}
+                    <li>{{ step }}</li>
+                    {% endfor %}
+                </ol>
+            </div>
 
             <div class="benefits">
                 <strong>Weight Loss Tip:</strong> {{ smoothie.weight_loss_benefits }}
@@ -68,7 +301,7 @@
         </div>
         {% endfor %}
 
-        <div style="text-align: center; color: #999; font-size: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+        <div class="footer">
             Stay healthy and enjoy your smoothies!
         </div>
     </div>

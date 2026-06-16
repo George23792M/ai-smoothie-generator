@@ -2,6 +2,7 @@ import operator
 
 from typing import Annotated, List, Optional, TypedDict
 
+from app.models.grocery import GroceryList
 from app.models.email import CoachEmailContent
 from app.models.smoothie import SmoothiePlan, SmoothieRecipe
 
@@ -23,6 +24,9 @@ class SmoothieWorkflowState(TypedDict):
 
     # output:
     smoothie_plan: Optional[SmoothiePlan]
+    grocery_list: Optional[GroceryList]
+    grocery_sections: List[dict]
+    grocery_day_sections: List[dict]
     coach_email: CoachEmailContent
     html_content: Optional[str]
     email_status: Optional[str]

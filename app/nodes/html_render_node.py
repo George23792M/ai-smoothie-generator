@@ -22,6 +22,9 @@ def html_render_node(state: SmoothieWorkflowState) -> Dict[str, Any]:
         "recipient_name": state["recipient_name"],
         "coach_email": state["coach_email"],
         "smoothie_plan": state["smoothie_plan"],
+        "grocery_list": state.get("grocery_list"),
+        "grocery_sections": state.get("grocery_sections", []),
+        "grocery_day_sections": state.get("grocery_day_sections", []),
         "coach_name": settings.email.coach_name,
     }
 

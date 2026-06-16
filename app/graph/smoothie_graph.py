@@ -8,6 +8,7 @@ from app.nodes import (
     route_coordinator_node,
     daily_recipe_worker,
     global_validation_node,
+    grocery_list_node,
     smoothie_repair_node,
     html_render_node,
     coach_email_node,
@@ -54,6 +55,7 @@ def build_graph():
     workflow.add_node("coordinator", recipe_coordinator_node)
     workflow.add_node("daily_recipe_worker", daily_recipe_worker)
     workflow.add_node("global_validation", global_validation_node)
+    workflow.add_node("grocery_list", grocery_list_node)
     workflow.add_node("repair", smoothie_repair_node)
     workflow.add_node("coach_email", coach_email_node)
     workflow.add_node("render_html", html_render_node)
@@ -75,13 +77,14 @@ def build_graph():
         "global_validation",
         validation_router,
         {
-            "success": "coach_email",
+            "success": "grocery_list",
             "repair": "repair",
             "wait": END,
             "failed": END,
         },
     )
 
+    workflow.add_edge("grocery_list", "coach_email")
     # Re-validate the repaired plan instead of restarting the entire fan-out.
     workflow.add_edge("repair", "global_validation")
     workflow.add_edge("coach_email", "render_html")
